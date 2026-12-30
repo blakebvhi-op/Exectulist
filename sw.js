@@ -1,6 +1,6 @@
 // Execulist service worker
 // Bump CACHE_VERSION whenever you deploy changes — old caches are purged on activate.
-const CACHE_VERSION = 'execulist-v12';
+const CACHE_VERSION = 'execulist-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -10,9 +10,14 @@ const ASSETS = [
   './icons/icon-512-maskable.png',
   './icons/apple-touch-icon.png'
 ];
+const ON_GITHUB_IO = self.location.hostname.endsWith('github.io');
 
 // Install: pre-cache the app shell, activate immediately.
 self.addEventListener('install', (event) => {
+  if (ON_GITHUB_IO) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(ASSETS))
   );
@@ -21,6 +26,13 @@ self.addEventListener('install', (event) => {
 
 // Activate: drop any old cache versions, take control of open pages.
 self.addEventListener('activate', (event) => {
+  if (ON_GITHUB_IO) {
+    event.waitUntil(
+      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then(() => self.registration.unregister())
+    );
+    return;
+  }
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)))
@@ -33,6 +45,7 @@ self.addEventListener('activate', (event) => {
 //                            falling back to cache offline). This prevents the stale-build trap.
 //  - Everything else     -> cache-first (fast, works offline), refreshed in the background.
 self.addEventListener('fetch', (event) => {
+  if (ON_GITHUB_IO) return;
   const req = event.request;
   if (req.method !== 'GET') return;
 
