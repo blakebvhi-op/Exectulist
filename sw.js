@@ -1,6 +1,6 @@
 // Execulist service worker
 // Bump CACHE_VERSION whenever you deploy changes — old caches are purged on activate.
-const CACHE_VERSION = 'execulist-v13';
+const CACHE_VERSION = 'execulist-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -28,8 +28,12 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   if (ON_GITHUB_IO) {
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-        .then(() => self.registration.unregister())
+      caches.keys().then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('execulist')).map((k) => caches.delete(k)))
+      ).then(() => {
+        const ownScope = new URL('./', self.location.href).href;
+        if (self.registration.scope === ownScope) return self.registration.unregister();
+      })
     );
     return;
   }
